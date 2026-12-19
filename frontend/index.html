@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI SOC Assistant — Security Operations Center</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="auth-locked">
+
+<!-- LOGIN -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-visual">
+    <div class="grid-fx"></div>
+    <div class="auth-visual-inner">
+      <div class="brand-mark"><span class="shield">🛡</span> AI <span class="accent">SOC</span> Assistant</div>
+      <h1>AI-Powered Security<br>Operations Center</h1>
+      <p class="tagline">Detect · Analyze · Investigate · Respond</p>
+      <div class="pipeline">
+        <span>DETECT</span><i></i><span>ANALYZE</span><i></i><span>INVESTIGATE</span><i></i><span>RESPOND</span>
+      </div>
+    </div>
+  </div>
+  <div class="auth-panel">
+    <form id="login-form" class="auth-card">
+      <h2>Analyst Login</h2>
+      <p class="muted">Sign in to access the SOC console.</p>
+      <label>Username</label>
+      <input id="login-user" value="admin" autocomplete="username" required>
+      <label>Password</label>
+      <div class="pw-wrap">
+        <input id="login-pass" type="password" value="admin123" autocomplete="current-password" required>
+        <button type="button" id="pw-toggle" class="pw-toggle">👁</button>
+      </div>
+      <div class="row-between">
+        <label class="chk"><input type="checkbox" checked> Remember me</label>
+        <a href="#" class="link-muted">Forgot password?</a>
+      </div>
+      <div id="login-error" class="error-msg hidden">Invalid credentials.</div>
+      <button class="btn btn-primary btn-block" type="submit">
+        <span class="btn-label">Sign In</span><span class="spinner hidden"></span>
+      </button>
+      <div class="demo-hint">Demo — admin / admin123</div>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-shell" class="app-shell hidden">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><span class="shield">🛡</span><span>AI <span class="accent">SOC</span></span></div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard">📊 Dashboard</button>
+      <button class="nav-item" data-view="alerts">🚨 Alerts <span class="nav-badge" id="nav-alert-count">0</span></button>
+      <button class="nav-item" data-view="assistant">🤖 AI Assistant</button>
+      <button class="nav-item" data-view="ingestion">📥 Log Ingestion</button>
+      <button class="nav-item" data-view="ml">🧠 ML Detection</button>
+      <button class="nav-item" data-view="mitre">🧩 MITRE ATT&amp;CK</button>
+      <button class="nav-item" data-view="intel">🌐 Threat Intel</button>
+      <button class="nav-item" data-view="reports">📄 Reports</button>
+      <button class="nav-item" data-view="admin">⚙️ Admin</button>
+      <button class="nav-item" data-view="profile">👤 Profile</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="status-line"><span class="dot green"></span> SOC System Online</div>
+      <div class="status-line"><span class="dot green"></span> API Connected</div>
+      <div class="status-line"><span class="dot cyan"></span> Isolation Forest Active</div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <button id="sidebar-toggle" class="icon-btn only-mobile">☰</button>
+    <div class="search-wrap">
+      <input id="global-search" placeholder="Search alerts, IPs, techniques...">
+    </div>
+    <div class="topbar-right">
+      <span class="live-chip"><span class="dot red pulse"></span> LIVE</span>
+      <button class="icon-btn" id="notif-btn">🔔<span class="badge" id="notif-count">3</span></button>
+      <div class="profile-chip">
+        <div class="avatar">AG</div>
+        <div class="profile-meta"><strong>Anuradha</strong><span>L1 Analyst</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="viewport" id="viewport">
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="view-head">
+        <h1>Security Operations Overview</h1>
+        <span class="muted" id="dash-updated">Last updated: just now</span>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="charts-grid">
+        <div class="panel"><h3>Alert Trend (24h)</h3><canvas id="chartTrend" height="160"></canvas></div>
+        <div class="panel"><h3>Severity Distribution</h3><canvas id="chartSeverity" height="160"></canvas></div>
+        <div class="panel"><h3>Attack Types</h3><canvas id="chartAttack" height="160"></canvas></div>
+        <div class="panel"><h3>Threat Sources</h3><canvas id="chartSources" height="160"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Live Alert Feed</h3>
+          <button class="btn btn-ghost btn-sm" id="feed-toggle">⏸ Pause Feed</button>
+        </div>
+        <div class="feed-list" id="live-feed"></div>
+      </div>
+    </section>
+
+    <!-- ALERTS -->
+    <section class="view" id="view-alerts">
+      <div class="view-head"><h1>Alerts &amp; Triage</h1></div>
+      <div class="filter-bar" id="alert-filters">
+        <button class="chip active" data-f="all">All</button>
+        <button class="chip sev-critical" data-f="Critical">Critical</button>
+        <button class="chip sev-high" data-f="High">High</button>
+        <button class="chip sev-medium" data-f="Medium">Medium</button>
+        <button class="chip sev-low" data-f="Low">Low</button>
+        <button class="chip" data-f="Open">Open</button>
+        <button class="chip" data-f="Resolved">Resolved</button>
+      </div>
+      <div class="panel"><div class="alert-table" id="alert-table"></div></div>
+    </section>
+
+    <!-- AI ASSISTANT -->
+    <section class="view" id="view-assistant">
+      <div class="assistant-layout">
+        <div class="panel convo-panel">
+          <div class="panel-head"><h3>Conversations</h3><button class="icon-btn" id="new-convo">＋</button></div>
+          <input class="convo-search" id="convo-search" placeholder="Search conversations...">
+          <div id="convo-list" class="convo-list"></div>
+        </div>
+        <div class="panel chat-panel">
+          <div class="panel-head">
+            <h3>🤖 AI SOC Assistant</h3>
+            <div><button class="btn btn-ghost btn-sm" id="export-chat">Export</button>
+            <button class="btn btn-ghost btn-sm" id="clear-chat">Clear</button></div>
+          </div>
+          <div id="chat-window" class="chat-window"></div>
+          <div class="suggested-qs" id="suggested-qs"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" placeholder="Ask about an alert, technique, or IP...">
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+        <div class="panel context-panel">
+          <h3>Incident Context</h3>
+          <div id="incident-context" class="incident-context">No active investigation. Ask about an alert or open one from Alerts.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOG INGESTION -->
+    <section class="view" id="view-ingestion">
+      <div class="view-head"><h1>Multi-Source Log Ingestion</h1></div>
+      <div class="source-cards" id="ingest-sources"></div>
+      <div class="panel">
+        <div class="panel-head"><h3>Log Parsing &amp; Normalization</h3><button class="btn btn-ghost btn-sm" id="parse-btn">▶ Run Sample</button></div>
+        <div class="parse-flow" id="parse-flow">
+          <div class="parse-col"><h4>Raw Log</h4><div class="log-box" id="parse-raw">Click "Run Sample" to begin.</div></div>
+          <div class="parse-arrow">→</div>
+          <div class="parse-col"><h4>Normalized Event</h4><div class="log-box" id="parse-norm">—</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Extracted Features</h3>
+        <div class="chip-row" id="feature-chips"></div>
+      </div>
+    </section>
+
+    <!-- ML DETECTION -->
+    <section class="view" id="view-ml">
+      <div class="view-head"><h1>ML Anomaly &amp; Threat Detection</h1></div>
+      <div class="ml-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>Isolation Forest <span class="status-pill Investigating">● Model Active</span></h3></div>
+          <canvas id="chartIsolation" height="220"></canvas>
+          <div class="detail-grid" style="margin-top:10px">
+            <div><span>Anomaly Score</span>0.91</div>
+            <div><span>Confidence</span>94%</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="analyze-event-btn">Analyze Event</button>
+        </div>
+        <div class="panel">
+          <h3>Random Forest — Known Attack Classification</h3>
+          <canvas id="chartRandomForest" height="220"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Event Correlation — Attack Chain</h3>
+        <div class="chain-flow" id="chain-flow"></div>
+      </div>
+    </section>
+
+    <!-- MITRE -->
+    <section class="view" id="view-mitre">
+      <div class="view-head"><h1>MITRE ATT&amp;CK Mapping</h1></div>
+      <input class="convo-search" id="mitre-search" placeholder="Search tactics or techniques...">
+      <div class="mitre-grid" id="mitre-grid"></div>
+    </section>
+
+    <!-- THREAT INTEL -->
+    <section class="view" id="view-intel">
+      <div class="view-head"><h1>Threat Intelligence</h1></div>
+      <div class="panel">
+        <div class="intel-search-row">
+          <input id="intel-input" placeholder="Enter IP / Domain / Hash">
+          <button class="btn btn-primary" id="intel-btn">Analyze</button>
+        </div>
+        <div id="intel-result" class="intel-result"></div>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view" id="view-reports">
+      <div class="view-head"><h1>Incident Reports</h1></div>
+      <div class="panel">
+        <div class="report-list" id="report-list"></div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section class="view" id="view-admin">
+      <div class="view-head"><h1>Admin Panel</h1></div>
+      <div class="admin-grid">
+        <div class="panel">
+          <h3>Log Sources</h3>
+          <div id="source-cards" class="source-cards"></div>
+        </div>
+        <div class="panel">
+          <h3>Confidence Threshold (False Positive Reduction)</h3>
+          <div class="slider-row">
+            <input type="range" id="fp-slider" min="0" max="100" value="70">
+            <span id="fp-value">70%</span>
+          </div>
+          <p class="muted">Potential false positives at this threshold: <strong id="fp-count">12</strong></p>
+        </div>
+        <div class="panel">
+          <h3>Role-Based Access Control</h3>
+          <div class="rbac-table" id="rbac-table"></div>
+        </div>
+        <div class="panel">
+          <h3>SOAR Playbooks</h3>
+          <div id="soar-list" class="soar-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section class="view" id="view-profile">
+      <div class="view-head"><h1>Analyst Profile</h1></div>
+      <div class="profile-grid">
+        <div class="panel profile-card">
+          <div class="avatar large">AG</div>
+          <h2>Anuradha Gorli</h2>
+          <span class="role-badge">L1 Analyst</span>
+          <p class="muted">Security Operations · analyst@example.com</p>
+        </div>
+        <div class="panel">
+          <h3>Activity Stats</h3>
+          <div class="stat-row"><span>Alerts Handled</span><strong>48</strong></div>
+          <div class="stat-row"><span>False Positives</span><strong>12</strong></div>
+          <div class="stat-row"><span>Investigations</span><strong>26</strong></div>
+          <div class="stat-row"><span>Avg Response</span><strong>8 min</strong></div>
+        </div>
+        <div class="panel">
+          <h3>Account Settings</h3>
+          <form id="pw-form">
+            <label class="muted">Current Password</label>
+            <input type="password" id="pw-current" placeholder="Current password" required>
+            <label class="muted">New Password</label>
+            <input type="password" id="pw-new" placeholder="At least 8 characters" required>
+            <label class="muted">Confirm New Password</label>
+            <input type="password" id="pw-confirm" placeholder="Repeat new password" required>
+            <div id="pw-error" class="error-msg hidden" style="margin-top:8px"></div>
+            <button class="btn btn-primary btn-sm" style="margin-top:12px" type="submit">Update Password</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<!-- TOASTS -->
+<div id="toast-stack" class="toast-stack"></div>
+
+<script src="js/mockData.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
